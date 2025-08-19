@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import TasksList, { type Task } from "@/components/TasksList";
+import NewTask from "@/components/NewTask";
 
 export const Route = createFileRoute("/")({
 	component: App,
@@ -62,15 +63,26 @@ function App() {
 		setTasks(newTasks);
 	};
 
+	const handleAddTask = (newTask: Omit<Task, "id">) => {
+		const task: Task = {
+			...newTask,
+			id: Date.now().toString(),
+		};
+		setTasks((prev) => [...prev, task]);
+	};
+
 	return (
 		<div className="min-h-screen bg-gray-50 p-8">
 			<div className="max-w-2xl mx-auto">
 				<h1 className="text-2xl font-bold text-gray-900 mb-6">Tasks</h1>
-				<TasksList
-					tasks={tasks}
-					onTaskToggle={handleTaskToggle}
-					onTasksReorder={handleTasksReorder}
-				/>
+				<div className="space-y-4">
+					<NewTask onAddTask={handleAddTask} />
+					<TasksList
+						tasks={tasks}
+						onTaskToggle={handleTaskToggle}
+						onTasksReorder={handleTasksReorder}
+					/>
+				</div>
 			</div>
 		</div>
 	);
