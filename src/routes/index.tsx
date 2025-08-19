@@ -3,11 +3,15 @@ import { useState, useEffect } from "react";
 import TasksList from "@/components/TasksList";
 import NewTask from "@/components/NewTask";
 import ListsList from "@/components/ListsList";
+import BottomMenuBar from "@/components/BottomMenuBar";
+import EditTaskModal from "@/components/EditTaskModal";
+import EditListModal from "@/components/EditListModal";
 import type { Task, List } from "@/types";
 import {
 	getAllTasks,
 	getAllLists,
 	addTask,
+	addList,
 	updateTask,
 	updateTaskOrder,
 	updateListsOrder,
@@ -24,6 +28,10 @@ function App() {
 	const [selectedListId, setSelectedListId] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+
+	// Modal states
+	const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
+	const [isListModalOpen, setIsListModalOpen] = useState(false);
 
 	// Load data from database on component mount
 	useEffect(() => {
@@ -104,6 +112,32 @@ function App() {
 		}
 	};
 
+	const handleAddList = async (listData: Omit<List, "id" | "order">) => {
+		try {
+			const newList = await addList({
+				...listData,
+				order: lists.length,
+			});
+			setLists((prev) => [...prev, newList]);
+
+			// Select the new list if no list is selected
+			if (!selectedListId) {
+				setSelectedListId(newList.id);
+			}
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to add list");
+		}
+	};
+
+	const handleCreateTask = async (taskData: Omit<Task, "id">) => {
+		try {
+			const task = await addTask(taskData);
+			setTasks((prev) => [...prev, task]);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to create task");
+		}
+	};
+
 	// Get tasks for selected list
 	const selectedListTasks = selectedListId
 		? tasks.filter((task) => task.listId === selectedListId)
@@ -141,7 +175,7 @@ function App() {
 	}
 
 	return (
-		<div className="min-h-screen bg-gray-50">
+		<div className="min-h-screen bg-gray-50 pb-20">
 			<div className="flex">
 				{/* Sidebar - Hidden on mobile */}
 				<div className="hidden md:block w-80 bg-white border-r border-gray-200 p-6">
@@ -185,6 +219,28 @@ function App() {
 					)}
 				</div>
 			</div>
+
+			{/* Bottom Menu Bar */}
+			<BottomMenuBar
+				onAddList={() => setIsListModalOpen(true)}
+				onAddReminder={() => setIsTaskModalOpen(true)}
+			/>
+
+			{/* Modals */}
+			<EditListModal
+				isOpen={isListModalOpen}
+				onClose={() => setIsListModalOpen(false)}
+				onSave={handleAddList}
+			/>
+
+			<EditTaskModal
+				isOpen={isTaskModalOpen}
+				onClose={() => setIsTaskModalOpen(false)}
+				onSave={() => {}} // Not used in create mode
+				onCreateTask={handleCreateTask}
+				lists={lists}
+				mode="create"
+			/>
 		</div>
 	);
 }
