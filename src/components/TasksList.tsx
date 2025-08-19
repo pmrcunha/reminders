@@ -4,19 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { GripVertical } from "lucide-react";
-
-export interface Task {
-	id: string;
-	title: string;
-	description: string;
-	completed: boolean;
-	url?: string;
-	assignee: {
-		name: string;
-		avatar?: string;
-		initials: string;
-	};
-}
+import type { Task } from "@/types";
 
 interface TasksListProps {
 	tasks: Task[];

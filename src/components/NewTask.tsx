@@ -5,13 +5,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { GripVertical, Settings } from "lucide-react";
 import EditTaskModal, { type TaskModalData } from "./EditTaskModal";
-import type { Task } from "./TasksList";
+import type { Task } from "@/types";
 
 interface NewTaskProps {
+	listId: string;
 	onAddTask: (task: Omit<Task, "id">) => void;
 }
 
-export default function NewTask({ onAddTask }: NewTaskProps) {
+export default function NewTask({ listId, onAddTask }: NewTaskProps) {
 	const [title, setTitle] = useState("");
 	const [description, setDescription] = useState("");
 	const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,6 +39,7 @@ export default function NewTask({ onAddTask }: NewTaskProps) {
 			title: title.trim(),
 			description: description.trim(),
 			completed: false,
+			listId,
 			url: taskData.url,
 			assignee: taskData.assignee,
 		};

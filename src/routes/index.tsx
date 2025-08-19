@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import TasksList, { type Task } from "@/components/TasksList";
+import TasksList from "@/components/TasksList";
 import NewTask from "@/components/NewTask";
+import ListsList from "@/components/ListsList";
+import type { Task, List } from "@/types";
 import {
 	getAllTasks,
+	getAllLists,
 	addTask,
 	updateTask,
 	updateTaskOrder,
-	seedInitialTasks,
+	updateListsOrder,
+	seedInitialData,
 } from "@/lib/database";
 
 export const Route = createFileRoute("/")({
@@ -15,31 +19,43 @@ export const Route = createFileRoute("/")({
 });
 
 function App() {
+	const [lists, setLists] = useState<List[]>([]);
 	const [tasks, setTasks] = useState<Task[]>([]);
+	const [selectedListId, setSelectedListId] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
-	// Load tasks from database on component mount
+	// Load data from database on component mount
 	useEffect(() => {
-		const loadTasks = async () => {
+		const loadData = async () => {
 			try {
 				setLoading(true);
 				setError(null);
 
 				// Seed initial data if needed
-				await seedInitialTasks();
+				await seedInitialData();
 
-				// Load all tasks
-				const allTasks = await getAllTasks();
+				// Load lists and tasks
+				const [allLists, allTasks] = await Promise.all([
+					getAllLists(),
+					getAllTasks(),
+				]);
+
+				setLists(allLists);
 				setTasks(allTasks);
+
+				// Select first list by default
+				if (allLists.length > 0 && !selectedListId) {
+					setSelectedListId(allLists[0].id);
+				}
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to load tasks");
+				setError(err instanceof Error ? err.message : "Failed to load data");
 			} finally {
 				setLoading(false);
 			}
 		};
 
-		loadTasks();
+		loadData();
 	}, []);
 
 	const handleTaskToggle = async (taskId: string) => {
@@ -59,7 +75,12 @@ function App() {
 	const handleTasksReorder = async (newTasks: Task[]) => {
 		try {
 			await updateTaskOrder(newTasks);
-			setTasks(newTasks);
+			setTasks((prev) => {
+				const otherTasks = prev.filter(
+					(t) => !newTasks.find((nt) => nt.id === t.id),
+				);
+				return [...otherTasks, ...newTasks];
+			});
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to reorder tasks");
 		}
@@ -74,14 +95,36 @@ function App() {
 		}
 	};
 
+	const handleListsReorder = async (newLists: List[]) => {
+		try {
+			await updateListsOrder(newLists);
+			setLists(newLists);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to reorder lists");
+		}
+	};
+
+	// Get tasks for selected list
+	const selectedListTasks = selectedListId
+		? tasks.filter((task) => task.listId === selectedListId)
+		: [];
+
+	// Calculate task counts per list
+	const taskCounts = lists.reduce(
+		(counts, list) => {
+			counts[list.id] = tasks.filter((task) => task.listId === list.id).length;
+			return counts;
+		},
+		{} as Record<string, number>,
+	);
+
+	const selectedList = lists.find((list) => list.id === selectedListId);
+
 	if (loading) {
 		return (
-			<div className="min-h-screen bg-gray-50 p-8">
-				<div className="max-w-2xl mx-auto">
-					<h1 className="text-2xl font-bold text-gray-900 mb-6">Tasks</h1>
-					<div className="flex items-center justify-center py-8">
-						<div className="text-gray-500">Loading tasks...</div>
-					</div>
+			<div className="min-h-screen bg-gray-50 p-4">
+				<div className="flex items-center justify-center h-64">
+					<div className="text-gray-500">Loading...</div>
 				</div>
 			</div>
 		);
@@ -89,28 +132,57 @@ function App() {
 
 	if (error) {
 		return (
-			<div className="min-h-screen bg-gray-50 p-8">
-				<div className="max-w-2xl mx-auto">
-					<h1 className="text-2xl font-bold text-gray-900 mb-6">Tasks</h1>
-					<div className="flex items-center justify-center py-8">
-						<div className="text-red-500">Error: {error}</div>
-					</div>
+			<div className="min-h-screen bg-gray-50 p-4">
+				<div className="flex items-center justify-center h-64">
+					<div className="text-red-500">Error: {error}</div>
 				</div>
 			</div>
 		);
 	}
 
 	return (
-		<div className="min-h-screen bg-gray-50 p-8">
-			<div className="max-w-2xl mx-auto">
-				<h1 className="text-2xl font-bold text-gray-900 mb-6">Tasks</h1>
-				<div className="space-y-4">
-					<NewTask onAddTask={handleAddTask} />
-					<TasksList
-						tasks={tasks}
-						onTaskToggle={handleTaskToggle}
-						onTasksReorder={handleTasksReorder}
+		<div className="min-h-screen bg-gray-50">
+			<div className="flex">
+				{/* Sidebar - Hidden on mobile */}
+				<div className="hidden md:block w-80 bg-white border-r border-gray-200 p-6">
+					<h1 className="text-xl font-bold text-gray-900 mb-6">Lists</h1>
+					<ListsList
+						lists={lists}
+						selectedListId={selectedListId || undefined}
+						taskCounts={taskCounts}
+						onListSelect={setSelectedListId}
+						onListsReorder={handleListsReorder}
+						showCarets={false}
 					/>
+				</div>
+
+				{/* Main content */}
+				<div className="flex-1 p-6">
+					{selectedList ? (
+						<>
+							<div className="flex items-center gap-4 mb-6">
+								{/* Mobile lists button */}
+								<button className="md:hidden p-2 rounded-lg bg-white border border-gray-200">
+									Lists
+								</button>
+								<h1 className="text-2xl font-bold text-gray-900">
+									{selectedList.name}
+								</h1>
+							</div>
+							<div className="space-y-4 max-w-2xl">
+								<NewTask listId={selectedListId!} onAddTask={handleAddTask} />
+								<TasksList
+									tasks={selectedListTasks}
+									onTaskToggle={handleTaskToggle}
+									onTasksReorder={handleTasksReorder}
+								/>
+							</div>
+						</>
+					) : (
+						<div className="flex items-center justify-center h-64">
+							<div className="text-gray-500">Select a list to view tasks</div>
+						</div>
+					)}
 				</div>
 			</div>
 		</div>
