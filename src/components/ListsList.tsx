@@ -99,14 +99,14 @@ export default function ListsList({
 	};
 
 	return (
-		<div className="space-y-1">
+		<ul className="space-y-1">
 			{lists.map((list, index) => {
 				const IconComponent = getIcon(list.icon);
 				const taskCount = taskCounts[list.id] || 0;
 				const isSelected = selectedListId === list.id;
 
 				return (
-					<div
+					<li
 						key={list.id}
 						draggable={!!onListsReorder}
 						onDragStart={(e) => handleDragStart(e, list)}
@@ -115,6 +115,11 @@ export default function ListsList({
 						onDrop={(e) => handleDrop(e, index)}
 						onDragEnd={handleDragEnd}
 						onClick={() => onListSelect(list.id)}
+						onKeyUp={(e) => {
+							if (e.key === "Enter") {
+								onListSelect(list.id);
+							}
+						}}
 						className={cn(
 							"flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-all",
 							"hover:bg-gray-100 group",
@@ -148,9 +153,9 @@ export default function ListsList({
 							)}
 							{showCarets && <ChevronRight className="h-4 w-4 text-gray-400" />}
 						</div>
-					</div>
+					</li>
 				);
 			})}
-		</div>
+		</ul>
 	);
 }

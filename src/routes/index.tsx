@@ -176,9 +176,9 @@ function App() {
 
 	return (
 		<div className="min-h-screen bg-gray-50 pb-20">
-			<div className="flex">
+			<div className="flex min-h-screen pb-20">
 				{/* Sidebar - Hidden on mobile */}
-				<div className="hidden md:block w-80 bg-white border-r border-gray-200 p-6">
+				<div className="hidden md:block w-80 bg-white border-r border-gray-200 p-6 min-h-screen pb-20">
 					<h1 className="text-xl font-bold text-gray-900 mb-6">Lists</h1>
 					<ListsList
 						lists={lists}
@@ -191,12 +191,15 @@ function App() {
 				</div>
 
 				{/* Main content */}
-				<div className="flex-1 p-6">
+				<div className="flex-1 p-6 min-h-screen pb-20">
 					{selectedList ? (
 						<>
 							<div className="flex items-center gap-4 mb-6">
 								{/* Mobile lists button */}
-								<button className="md:hidden p-2 rounded-lg bg-white border border-gray-200">
+								<button
+									type="button"
+									className="md:hidden p-2 rounded-lg bg-white border border-gray-200"
+								>
 									Lists
 								</button>
 								<h1 className="text-2xl font-bold text-gray-900">
@@ -204,7 +207,7 @@ function App() {
 								</h1>
 							</div>
 							<div className="space-y-4 max-w-2xl">
-								<NewTask listId={selectedListId!} onAddTask={handleAddTask} />
+								<NewTask listId={selectedListId} onAddTask={handleAddTask} />
 								<TasksList
 									tasks={selectedListTasks}
 									onTaskToggle={handleTaskToggle}
