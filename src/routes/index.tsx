@@ -32,6 +32,10 @@ function App() {
 	// Modal states
 	const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
 	const [isListModalOpen, setIsListModalOpen] = useState(false);
+	const [isEditTaskModalOpen, setIsEditTaskModalOpen] = useState(false);
+	const [selectedTaskForEdit, setSelectedTaskForEdit] = useState<Task | null>(
+		null,
+	);
 
 	// Load data from database on component mount
 	useEffect(() => {
@@ -138,6 +142,32 @@ function App() {
 		}
 	};
 
+	const handleTaskEdit = (task: Task) => {
+		setSelectedTaskForEdit(task);
+		setIsEditTaskModalOpen(true);
+	};
+
+	const handleUpdateTask = async (taskModalData: any) => {
+		if (!selectedTaskForEdit) return;
+
+		try {
+			const updatedTask: Task = {
+				...selectedTaskForEdit,
+				title: taskModalData.title,
+				description: taskModalData.description,
+				url: taskModalData.url,
+				assignee: taskModalData.assignee,
+			};
+
+			await updateTask(updatedTask);
+			setTasks((prev) =>
+				prev.map((t) => (t.id === updatedTask.id ? updatedTask : t)),
+			);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to update task");
+		}
+	};
+
 	// Get tasks for selected list
 	const selectedListTasks = selectedListId
 		? tasks.filter((task) => task.listId === selectedListId)
@@ -207,11 +237,12 @@ function App() {
 								</h1>
 							</div>
 							<div className="space-y-4 max-w-2xl">
-								<NewTask listId={selectedListId} onAddTask={handleAddTask} />
+								<NewTask listId={selectedListId!} onAddTask={handleAddTask} />
 								<TasksList
 									tasks={selectedListTasks}
 									onTaskToggle={handleTaskToggle}
 									onTasksReorder={handleTasksReorder}
+									onTaskEdit={handleTaskEdit}
 								/>
 							</div>
 						</>
@@ -243,6 +274,28 @@ function App() {
 				onCreateTask={handleCreateTask}
 				lists={lists}
 				mode="create"
+			/>
+
+			<EditTaskModal
+				isOpen={isEditTaskModalOpen}
+				onClose={() => {
+					setIsEditTaskModalOpen(false);
+					setSelectedTaskForEdit(null);
+				}}
+				onSave={handleUpdateTask}
+				initialData={
+					selectedTaskForEdit
+						? {
+								title: selectedTaskForEdit.title,
+								description: selectedTaskForEdit.description,
+								url: selectedTaskForEdit.url,
+								listId: selectedTaskForEdit.listId,
+								assignee: selectedTaskForEdit.assignee,
+							}
+						: undefined
+				}
+				lists={lists}
+				mode="edit"
 			/>
 		</div>
 	);

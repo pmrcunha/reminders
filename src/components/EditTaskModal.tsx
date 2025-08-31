@@ -123,43 +123,43 @@ export default function EditTaskModal({
 				</DialogHeader>
 
 				<div className="space-y-4">
+					{/* Task Title */}
+					<div>
+						<label
+							htmlFor="title"
+							className="text-sm font-medium text-gray-700 block mb-2"
+						>
+							Title
+						</label>
+						<Input
+							id="title"
+							value={title}
+							onChange={(e) => setTitle(e.target.value)}
+							placeholder="Task title..."
+							className="w-full"
+						/>
+					</div>
+
+					{/* Task Description */}
+					<div>
+						<label
+							htmlFor="description"
+							className="text-sm font-medium text-gray-700 block mb-2"
+						>
+							Description (optional)
+						</label>
+						<Textarea
+							id="description"
+							value={description}
+							onChange={(e) => setDescription(e.target.value)}
+							placeholder="Task description..."
+							className="w-full"
+							rows={3}
+						/>
+					</div>
+
 					{mode === "create" && (
 						<>
-							{/* Task Title */}
-							<div>
-								<label
-									htmlFor="title"
-									className="text-sm font-medium text-gray-700 block mb-2"
-								>
-									Title
-								</label>
-								<Input
-									id="title"
-									value={title}
-									onChange={(e) => setTitle(e.target.value)}
-									placeholder="Task title..."
-									className="w-full"
-								/>
-							</div>
-
-							{/* Task Description */}
-							<div>
-								<label
-									htmlFor="description"
-									className="text-sm font-medium text-gray-700 block mb-2"
-								>
-									Description (optional)
-								</label>
-								<Textarea
-									id="description"
-									value={description}
-									onChange={(e) => setDescription(e.target.value)}
-									placeholder="Task description..."
-									className="w-full"
-									rows={3}
-								/>
-							</div>
-
 							{/* List Selection */}
 							<div>
 								<label className="text-sm font-medium text-gray-700 block mb-2">

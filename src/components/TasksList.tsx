@@ -10,12 +10,14 @@ interface TasksListProps {
 	tasks: Task[];
 	onTaskToggle?: (taskId: string) => void;
 	onTasksReorder?: (tasks: Task[]) => void;
+	onTaskEdit?: (task: Task) => void;
 }
 
 export default function TasksList({
 	tasks,
 	onTaskToggle,
 	onTasksReorder,
+	onTaskEdit,
 }: TasksListProps) {
 	const [draggedTask, setDraggedTask] = useState<Task | null>(null);
 	const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -88,7 +90,10 @@ export default function TasksList({
 						className="flex-shrink-0"
 					/>
 
-					<div className="flex-1 min-w-0">
+					<div
+						className="flex-1 min-w-0 cursor-pointer"
+						onClick={() => onTaskEdit?.(task)}
+					>
 						<h3
 							className={cn(
 								"font-medium text-gray-900 truncate",
