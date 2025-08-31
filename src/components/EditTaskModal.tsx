@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
 	Dialog,
 	DialogContent,
@@ -80,6 +80,22 @@ export default function EditTaskModal({
 		initialData?.assignee || mockAssignees[0],
 	);
 
+	useEffect(() => {
+		if (initialData) {
+			setTitle(initialData.title || "");
+			setDescription(initialData.description || "");
+			setUrl(initialData.url || "");
+			setSelectedListId(initialData.listId || lists[0]?.id || "");
+			setSelectedAssignee(initialData.assignee || mockAssignees[0]);
+		} else {
+			setTitle("");
+			setDescription("");
+			setUrl("");
+			setSelectedListId(lists[0]?.id || "");
+			setSelectedAssignee(mockAssignees[0]);
+		}
+	}, [initialData, lists]);
+
 	const handleSave = () => {
 		if (mode === "create" && onCreateTask) {
 			if (!title.trim() || !selectedListId) return;
@@ -105,11 +121,6 @@ export default function EditTaskModal({
 	};
 
 	const handleClose = () => {
-		setTitle(initialData?.title || "");
-		setDescription(initialData?.description || "");
-		setUrl(initialData?.url || "");
-		setSelectedListId(initialData?.listId || lists[0]?.id || "");
-		setSelectedAssignee(initialData?.assignee || mockAssignees[0]);
 		onClose();
 	};
 
