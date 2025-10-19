@@ -10,6 +10,8 @@ and syncing between devices using syncthing (an approach that I'm already relyin
 A large percentage of the code here is AI generated, after I set up the project manually. There is no data persistence yet, 
 it is just using IndexedDB while I prototype.
 
+<img width="3811" height="1890" alt="reminders" src="https://github.com/user-attachments/assets/312f5ce2-c799-4cef-972d-96b8fb3f58ce" />
+
 ## Usage
 
 ```sh
