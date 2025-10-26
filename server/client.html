@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo App with SSE</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .connection-status {
+      padding: 10px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    .connected {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .disconnected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+      margin-bottom: 15px;
+      color: #555;
+      font-size: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #666;
+      font-weight: 500;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .todo-item {
+      padding: 15px;
+      margin-bottom: 10px;
+      background: #f8f9fa;
+      border-radius: 4px;
+      border-left: 3px solid #007bff;
+    }
+
+    .todo-item.completed {
+      opacity: 0.6;
+      border-left-color: #28a745;
+    }
+
+    .todo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .todo-title {
+      font-weight: 600;
+      font-size: 16px;
+      color: #333;
+    }
+
+    .todo-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .todo-actions button {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .btn-success {
+      background: #28a745;
+    }
+
+    .btn-success:hover {
+      background: #218838;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .todo-description {
+      color: #666;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .todo-meta {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .events-log {
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+    }
+
+    .event-item {
+      padding: 8px;
+      margin-bottom: 5px;
+      border-radius: 4px;
+      background: #f8f9fa;
+    }
+
+    .event-created {
+      border-left: 3px solid #28a745;
+    }
+
+    .event-updated {
+      border-left: 3px solid #ffc107;
+    }
+
+    .event-deleted {
+      border-left: 3px solid #dc3545;
+    }
+
+    .event-time {
+      color: #999;
+      font-size: 11px;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>📝 Todo App with Server-Sent Events</h1>
+  <div id="status" class="connection-status disconnected">
+    Connecting to SSE...
+  </div>
+
+  <div class="container">
+    <div>
+      <div class="panel">
+        <h2>Create New Todo</h2>
+        <form id="createForm">
+          <div class="form-group">
+            <label for="title">Title *</label>
+            <input type="text" id="title" required>
+          </div>
+          <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description"></textarea>
+          </div>
+          <button type="submit">Create Todo</button>
+        </form>
+      </div>
+
+      <div class="panel" style="margin-top: 20px;">
+        <h2>📡 Live Events (SSE)</h2>
+        <div id="events" class="events-log"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Todo List</h2>
+      <div id="todos"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://127.0.0.1:3000';
+    let eventSource;
+    let todos = [];
+
+    // Initialize SSE connection
+    function connectSSE() {
+      eventSource = new EventSource(`${API_URL}/events`);
+
+      eventSource.onopen = () => {
+        updateStatus(true);
+        addEventLog('SSE connection established', 'info');
+      };
+
+      eventSource.onerror = (error) => {
+        updateStatus(false);
+        addEventLog('SSE connection error', 'error');
+        console.error('SSE Error:', error);
+      };
+
+      eventSource.onmessage = (event) => {
+        if (event.data === 'keep-alive') return;
+
+        try {
+          const data = JSON.parse(event.data);
+          handleSSEEvent(data);
+        } catch (e) {
+          console.error('Failed to parse SSE data:', e);
+        }
+      };
+    }
+
+    // Handle SSE events
+    function handleSSEEvent(event) {
+      console.log('SSE Event:', event);
+
+      switch (event.type) {
+        case 'created':
+          todos.push(event.todo);
+          addEventLog(`Created: ${event.todo.title}`, 'created');
+          break;
+        case 'updated':
+          const updateIndex = todos.findIndex(t => t.id === event.todo.id);
+          if (updateIndex !== -1) {
+            todos[updateIndex] = event.todo;
+          }
+          addEventLog(`Updated: ${event.todo.title}`, 'updated');
+          break;
+        case 'deleted':
+          todos = todos.filter(t => t.id !== event.id);
+          addEventLog(`Deleted: ${event.id}`, 'deleted');
+          break;
+      }
+
+      renderTodos();
+    }
+
+    // Update connection status
+    function updateStatus(connected) {
+      const statusEl = document.getElementById('status');
+      if (connected) {
+        statusEl.textContent = '✓ Connected to SSE';
+        statusEl.className = 'connection-status connected';
+      } else {
+        statusEl.textContent = '✗ Disconnected from SSE';
+        statusEl.className = 'connection-status disconnected';
+      }
+    }
+
+    // Add event to log
+    function addEventLog(message, type) {
+      const eventsEl = document.getElementById('events');
+      const eventItem = document.createElement('div');
+      eventItem.className = `event-item event-${type}`;
+
+      const time = new Date().toLocaleTimeString();
+      eventItem.innerHTML = `
+                <div class="event-time">${time}</div>
+                <div>${message}</div>
+            `;
+
+      eventsEl.insertBefore(eventItem, eventsEl.firstChild);
+
+      // Keep only last 50 events
+      while (eventsEl.children.length > 50) {
+        eventsEl.removeChild(eventsEl.lastChild);
+      }
+    }
+
+    // Fetch all todos
+    async function fetchTodos() {
+      try {
+        const response = await fetch(`${API_URL}/todos`);
+        todos = await response.json();
+        renderTodos();
+      } catch (error) {
+        console.error('Failed to fetch todos:', error);
+      }
+    }
+
+    // Render todos
+    function renderTodos() {
+      const todosEl = document.getElementById('todos');
+
+      if (todos.length === 0) {
+        todosEl.innerHTML = '<p style="color: #999; text-align: center;">No todos yet. Create one!</p>';
+        return;
+      }
+
+      todosEl.innerHTML = todos.map(todo => `
+                <div class="todo-item ${todo.completed ? 'completed' : ''}">
+                    <div class="todo-header">
+                        <div class="todo-title">${escapeHtml(todo.title)}</div>
+                        <div class="todo-actions">
+                            <button class="btn-success" onclick="toggleTodo('${todo.id}', ${!todo.completed})">
+                                ${todo.completed ? '↶ Undo' : '✓ Done'}
+                            </button>
+                            <button class="btn-danger" onclick="deleteTodo('${todo.id}')">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                    ${todo.description ? `<div class="todo-description">${escapeHtml(todo.description)}</div>` : ''}
+                    <div class="todo-meta">
+                        Created: ${new Date(todo.created_at).toLocaleString()}
+                    </div>
+                </div>
+            `).join('');
+    }
+
+    // Create todo
+    document.getElementById('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+
+      try {
+        const response = await fetch(`${API_URL}/todos`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({title, description: description || null})
+        });
+
+        if (response.ok) {
+          document.getElementById('title').value = '';
+          document.getElementById('description').value = '';
+          // No need to manually update - SSE will handle it
+        }
+      } catch (error) {
+        console.error('Failed to create todo:', error);
+        alert('Failed to create todo');
+      }
+    });
+
+    // Toggle todo completion
+    async function toggleTodo(id, completed) {
+      try {
+        await fetch(`${API_URL}/todos/${id}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({completed})
+        });
+        // SSE will handle the update
+      } catch (error) {
+        console.error('Failed to toggle todo:', error);
+      }
+    }
+
+    // Delete todo
+    async function deleteTodo(id) {
+      if (!confirm('Are you sure you want to delete this todo?')) return;
+
+      try {
+        await fetch(`${API_URL}/todos/${id}`, {
+          method: 'DELETE'
+        });
+        // SSE will handle the removal
+      } catch (error) {
+        console.error('Failed to delete todo:', error);
+      }
+    }
+
+    // Escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Initialize
+    connectSSE();
+    fetchTodos();
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+      if (eventSource) {
+        eventSource.close();
+      }
+    });
+  </script>
+</body>
+
+</html>
